@@ -629,7 +629,7 @@ app.get("/pricing.md", (_req, res) =>
     .type("text/markdown")
     .send(
       "# Pricing — Dispatch x402\n\n" +
-        "- Price: **$0.50 USDC per request**\n" +
+        "- Price: **$0.01 USDC per request**\n" +
         "- Billing: pay per request; no account or subscription\n" +
         "- Network: Base mainnet (eip155:8453)\n" +
         "- Paid endpoint: `POST /dispatch` — body: `{ intent }`\n" +
@@ -645,7 +645,7 @@ app.get("/llms.txt", (_req, res) =>
     .send(
       "# Dispatch x402\n\n" +
         "> Aggregator meta-API for the Royal Agentic Enterprises fleet: one intent in, the right paid service out.\n\n" +
-        "- Paid endpoint: POST https://dispatch-x402.fly.dev/dispatch ($0.50 USDC)\n" +
+        "- Paid endpoint: POST https://dispatch-x402.fly.dev/dispatch ($0.01 USDC)\n" +
         "- Payment network: Base mainnet (eip155:8453), USDC via x402\n" +
         "- Intended users: agents that need service selection without maintaining a catalog\n" +
         "- x402 manifest: https://dispatch-x402.fly.dev/.well-known/x402.json\n" +
