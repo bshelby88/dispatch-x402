@@ -18,7 +18,7 @@ const { declareDiscoveryExtension } = require("@x402/extensions/bazaar");
 const { SERVICES, NETWORK_MAINNET } = require("./registry");
 const { withReadMethodGates } = require("./method-gates.cjs");
 
-const DISPATCH_PRICE = process.env.DISPATCH_PRICE || "$0.50";
+const DISPATCH_PRICE = process.env.DISPATCH_PRICE || "$0.01";
 // Buyer-side settlement hint emitted in the 402 challenge (metadata only —
 // server verify/settle path unchanged). Fleet lingua-hardening pattern,
 // 2026-09-15: walls that omit `facilitator`/`serviceName` were reported
@@ -306,10 +306,10 @@ app.get("/openapi.json", (_req, res) => {
     "/dispatch": {
       post: {
         operationId: "dispatch",
-        summary: "Dispatch ($0.50) — authoritative paid routing to the right fleet service",
+        summary: "Dispatch ($0.01) — authoritative paid routing to the right fleet service",
         tags: ["Routing"],
         "x-payment-info": {
-          price: { mode: "fixed", currency: "USD", amount: "0.500000" },
+          price: { mode: "fixed", currency: "USD", amount: "0.010000" },
           protocols: [{ x402: {} }],
         },
         requestBody: {
@@ -419,13 +419,13 @@ app.get("/openapi.json", (_req, res) => {
       description:
         "Paid routing layer for the Royal Agentic Enterprises fleet. " +
         "One paid endpoint that routes an agent's natural-language intent to the right paid fleet service. " +
-        "Free /classify previews the route + confidence; paid /dispatch ($0.50) returns the authoritative route, " +
+        "Free /classify previews the route + confidence; paid /dispatch ($0.01) returns the authoritative route, " +
         "extracted params, and ready-to-use call instructions. Routing itself is the priced primitive. " +
         `Currently routes to ${SERVICES.length} paid services.`,
       "x-guidance":
         "1. Call GET /api/services for the current fleet catalog. " +
         "2. Call POST /classify (free) with your intent to preview routing confidence. " +
-        "3. Call POST /dispatch (x402, $0.50 USDC on Base) with your intent to get authoritative routing + call instructions. " +
+        "3. Call POST /dispatch (x402, $0.01 USDC on Base) with your intent to get authoritative routing + call instructions. " +
         "4. Use the returned call.url + call.method to invoke the downstream service — it also uses x402.",
       contact: {
         email: "jadedfocus@gmail.com",
@@ -454,7 +454,7 @@ app.get("/", (_req, res) => {
     service: "Dispatch — x402 Aggregator Meta-API",
     description:
       "One paid endpoint that routes an agent's natural-language intent to the right paid fleet service. " +
-      "Free /classify previews the route + confidence; paid /dispatch ($0.50) returns the authoritative " +
+      "Free /classify previews the route + confidence; paid /dispatch ($0.01) returns the authoritative " +
       "route, extracted params, and call instructions. All paid endpoints use x402 USDC on Base (eip155:8453).",
     timestamp: now,
     endpoints: [
@@ -484,7 +484,7 @@ app.get("/about", (_req, res) =>
     operator: "Royal Agentic Enterprises",
     description:
       "One paid endpoint that routes an agent's natural-language intent to the right paid fleet service. " +
-      "Free /classify previews the route + confidence; paid /dispatch ($0.50) returns the authoritative " +
+      "Free /classify previews the route + confidence; paid /dispatch ($0.01) returns the authoritative " +
       "route, extracted params, and call instructions. Routing itself is the priced primitive.",
     pricing: { "/classify": "free", "/dispatch": DISPATCH_PRICE },
     confidence_gate: { auto: CONF_AUTO, confirm: CONF_MIN },
@@ -526,7 +526,7 @@ const dispatchRoute = {
   accepts: { scheme: "exact", price: DISPATCH_PRICE, network: NETWORK, payTo: PAY_TO, extra: { facilitator: FACILITATOR_URL } },
   serviceName: SERVICE_NAME,
   description:
-    "Route a natural-language agent intent to the right paid fleet service. POST your intent, receive the chosen service, confidence score, extracted params, and a ready-to-use request as JSON. $0.50 per call, Base USDC x402.",
+    "Route a natural-language agent intent to the right paid fleet service. POST your intent, receive the chosen service, confidence score, extracted params, and a ready-to-use request as JSON. $0.01 per call, Base USDC x402.",
   mimeType: "application/json",
   extensions: {
     ...declareDiscoveryExtension({
@@ -581,7 +581,7 @@ const serviceInfo = {
   name: "dispatch",
   title: "Dispatch — x402 Aggregator Meta-API",
   description:
-    "Route a natural-language agent intent to the right paid fleet service. POST your intent, receive the chosen service, confidence score, extracted params, and a ready-to-use request as JSON. $0.50 per call, Base USDC x402.",
+    "Route a natural-language agent intent to the right paid fleet service. POST your intent, receive the chosen service, confidence score, extracted params, and a ready-to-use request as JSON. $0.01 per call, Base USDC x402.",
   contact: "jadedfocus@gmail.com",
   operator: "Royal Agentic Enterprises",
 };
@@ -767,7 +767,7 @@ app.post("/a2a", (req, res) => {
 // STACI settlement telemetry (Nov 2026): funnel events -> settlement-collector
 app.use(require("./settlement-telemetry.cjs")({
   service: "dispatch",
-  priceMap: { "/dispatch": 0.50 },
+  priceMap: { "/dispatch": 0.01 },
 }));
 
 // [402-INSTRUCTIONS] Bean 2026-11-15 (TEN-PLANS Plan 1): every 402 body must tell
