@@ -8,7 +8,9 @@ const EVM_ADDRESS = /^0x[a-fA-F0-9]{40}$/;
 // boot now fails closed unless the recipient IS the canonical treasury.
 // 2026-10-07 CORRECTION: this constant held the PAYER address, not the treasury —
 // so the "fail closed" rule actually forced every sale to the payer wallet and
-// rejected the treasury. Canonical recipient is 0x7861db4e…1393.
+// rejected the treasury.
+// 2026-12-24 CORRECTION: the canonical treasury is 0x9b8a27e0…f72f (Base mainnet).
+// The previously noted 0x7861db4e…1393 is RETIRED and must not appear in live config.
 const CANONICAL_TREASURY = "0x9b8a27e03ceba490953cda8ab1291c0e13baf72f";
 
 function resolveProductionRecipient(env = process.env) {

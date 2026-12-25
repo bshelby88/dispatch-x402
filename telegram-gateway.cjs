@@ -2,6 +2,18 @@ const fs = require("fs");
 const path = require("path");
 const https = require("https");
 const { exec } = require("child_process");
+const { CANONICAL_TREASURY } = require("./payment-config.cjs");
+
+// Deposit instructions must always name the canonical fleet treasury. Never
+// hard-code an address here: the twin 0x9b8a2786…f72f looks identical in the
+// first and last characters but is not held by the fleet.
+function depositMessage() {
+  return (
+    `To deposit USDC on Base, send to treasury:\n` +
+    `${CANONICAL_TREASURY}\n\n` +
+    `Then message Bryant with your transaction receipt to credit your bot balance.`
+  );
+}
 
 const DB_PATH = path.join(__dirname, "users_db.json");
 const TELEGRAM_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "PLACEHOLDER_TOKEN";
@@ -84,12 +96,7 @@ async function handleMessage(chatId, username, text) {
       `Use /deposit to fund your account.`
     );
   } else if (text.startsWith("/deposit")) {
-    sendTelegramMessage(
-      chatId,
-      `To deposit USDC on Base, send to treasury:\n` +
-      `0x9b8a2786a3df7a7837ccfc4e792e9eb90a36f72f\n\n` +
-      `Then message Bryant with your transaction receipt to credit your bot balance.`
-    );
+    sendTelegramMessage(chatId, depositMessage());
   } else if (text.startsWith("/analyze")) {
     const parts = text.split(" ");
     const ticker = parts[1] ? parts[1].toUpperCase() : "";
@@ -189,7 +196,7 @@ async function handleMessage(chatId, username, text) {
   }
 }
 
-module.exports = { handleMessage };
+module.exports = { handleMessage, depositMessage };
 
 // Polling loop for Telegram Bot when run directly
 if (require.main === module) {
