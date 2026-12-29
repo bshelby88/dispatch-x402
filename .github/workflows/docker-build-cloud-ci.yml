@@ -1,6 +1,6 @@
 # RAEN Fleet - Docker Build Cloud CI
 # Integrates: Docker Build Cloud, Scout CVE scanning, less-privilege token, concurrency control
-# Uses: rogueshelby/raen cloud builder, rogueshelby Docker Hub
+# Uses: runner docker-container builder, rogueshelby Docker Hub
 # Supply-chain policy: every third-party action is pinned to its reviewed immutable SHA.
 
 name: Build & Push (Docker Build Cloud)
@@ -37,11 +37,8 @@ jobs:
           username: ${{ env.DOCKER_USER }}
           password: ${{ secrets.DOCKER_PAT }}
 
-      - name: Set up Docker Buildx (cloud)
+      - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
-        with:
-          driver: cloud
-          endpoint: rogueshelby/raen
 
       - name: Extract metadata
         id: meta
