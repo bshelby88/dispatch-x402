@@ -107,12 +107,24 @@ function installRootHandshake(app) {
   let cache = null;
   let cacheAt = 0;
   app.use((req, res, next) => {
-    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
     if (req.path !== '/') return next();
-    if (!wantsJson(req)) return next();
+    const isRead = req.method === 'GET' || req.method === 'HEAD';
+    if (isRead && !wantsJson(req)) return next();
+    // [ROOT-METHOD FIX] Agents probe the root with POST as often as GET
+    // (settlement-collector: dispatch POST / = 404 in the last 24h). Root is
+    // not a paid route, so answer any non-GET/HEAD root probe with the same
+    // machine handshake JSON instead of Express's HTML 404. Paid routes are
+    // untouched (path must be exactly "/").
     const send = (manifest) => {
       res.set('Content-Type', 'application/json; charset=utf-8');
       res.set('Cache-Control', 'no-store');
+      if (!isRead) {
+        res.set('Allow', 'GET, HEAD, OPTIONS');
+        return res.status(200).json({
+          ...buildHandshake(manifest),
+          note: 'root is an index only; call one of the endpoints listed above',
+        });
+      }
       res.status(200).json(buildHandshake(manifest));
     };
     if (cache && Date.now() - cacheAt < 60000) return send(cache);
