@@ -732,6 +732,37 @@ app.get(["/.well-known/agent-card.json", "/.well-known/agent.json"], (req, res) 
   res.set("Cache-Control", "public, max-age=60");
   res.json(dispatchAgentCard(req));
 });
+// FRANKLIN 2027-01-01 (x402-discovery-surface skill): MCP server card.
+// Live 402 price verified 2027-01-01: POST /dispatch -> 10000 atoms (USDC on eip155:8453).
+const MCP_SERVER_CARD = {
+  name: "dispatch-x402",
+  version: "1.0.0",
+  description: "Dispatch x402 (RAEN): route a natural-language agent intent to the right paid fleet service — returns the chosen service, confidence score, extracted params, and a ready-to-use request on Base (USDC, eip155:8453). No API key, no subscription.",
+  websiteUrl: "https://dispatch-x402.fly.dev",
+  server: { name: "dispatch-x402", version: "1.0.0", title: "Dispatch x402" },
+  remotes: [
+    { type: "streamable-http", url: "https://raen-mcp-gateway.fly.dev/mcp" }
+  ],
+  capabilities: { tools: {} },
+  tools: [
+    { name: "dispatch", description: "POST /dispatch ($0.01 USDC): route a natural-language intent to the right paid fleet service. Body { intent, params? } → chosen service, tier, confidence, extracted params and a ready-to-use downstream call (method, url, price, network). Free preview: POST /classify; catalog: GET /api/services." }
+  ],
+  resources: [
+    "https://dispatch-x402.fly.dev/openapi.json",
+    "https://dispatch-x402.fly.dev/.well-known/x402.json",
+    "https://dispatch-x402.fly.dev/llms.txt",
+    "https://dispatch-x402.fly.dev/pricing.md",
+    "https://dispatch-x402.fly.dev/sample",
+    "https://dispatch-x402.fly.dev/.well-known/agent-card.json"
+  ],
+  notes: [
+    "dispatch-x402 speaks x402 over plain HTTP; no local MCP endpoint is hosted here. The remote above is the RAEN MCP Gateway, which proxies RAEN paid tools. Live 402 challenges are the source of truth for price."
+  ]
+};
+app.get("/.well-known/mcp/server-card.json", (_req, res) => {
+  res.set({ "Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*", "Content-Type": "application/json; charset=utf-8" });
+  res.send(JSON.stringify(MCP_SERVER_CARD));
+});
 app.post("/a2a", (req, res) => {
   const b = req.body || {};
   const id = b.id !== undefined ? b.id : null;
