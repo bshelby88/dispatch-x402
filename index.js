@@ -595,6 +595,7 @@ app.get("/.well-known/x402.json", (_req, res) =>
         accepts: dispatchRoute.accepts,
         description: dispatchRoute.description,
         mimeType: "application/json",
+        tags: ROUTE_TAGS["/dispatch"],
         extensions: dispatchRoute.extensions,
       },
     },
@@ -812,6 +813,14 @@ const PAYMENT_INSTRUCTIONS_402 = {
   already_settled: "If you already settled on-chain but never got your result, claim it at https://settlement-collector.fly.dev/storefront/claims with your tx hash.",
   docs: "https://bshelby88.github.io/x402-cookbook/",
 };
+// [BAZAAR-TAGS 2027-01-01] CDP Bazaar's hybrid search weights a resource's
+// `tags` heavily. @x402/core 2.12.0 here builds resourceInfo without `tags`, so
+// per-route tags are injected into the 402 challenge on the wire (header + body
+// kept identical) and into the manifest. Max 5 tags, each 1-32 printable ASCII.
+const ROUTE_TAGS = {
+  "/dispatch": ["x402 dispatch", "agent dispatch", "task routing", "service discovery", "x402"],
+};
+const SERVICE_NAME_402 = "dispatch-x402";
 app.use((req, res, next) => {
   const origEnd = res.end.bind(res);
   res.end = function (chunk, encoding, cb) {
@@ -819,14 +828,41 @@ app.use((req, res, next) => {
       try {
         let text = chunk == null ? "" : String(chunk).trim();
         const tok = res.getHeader("payment-required");
-        if ((text === "" || text === "{}") && tok) {
-          let b64 = String(tok).replace(/-/g, "+").replace(/_/g, "/");
-          while (b64.length % 4) b64 += "=";
-          text = JSON.stringify(JSON.parse(Buffer.from(b64, "base64").toString("utf8")));
+        const routeTags = ROUTE_TAGS[req.path];
+        let challenge = null;
+        if (tok) {
+          try {
+            let b64 = String(tok).replace(/-/g, "+").replace(/_/g, "/");
+            while (b64.length % 4) b64 += "=";
+            challenge = JSON.parse(Buffer.from(b64, "base64").toString("utf8"));
+          } catch (_) { challenge = null; }
+        }
+        if (challenge && routeTags) {
+          if (challenge.resource && typeof challenge.resource === "object") {
+            challenge.resource.tags = routeTags;
+            if (!challenge.resource.serviceName) challenge.resource.serviceName = SERVICE_NAME_402;
+          }
+          if (!res.headersSent) {
+            res.setHeader("payment-required", Buffer.from(JSON.stringify(challenge), "utf8").toString("base64"));
+          }
+        }
+        if ((text === "" || text === "{}") && challenge) {
+          text = JSON.stringify(challenge);
         }
         const parsed = JSON.parse(text);
-        if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && !parsed.payment_instructions) {
-          parsed.payment_instructions = PAYMENT_INSTRUCTIONS_402;
+        let changed = false;
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          if (routeTags && parsed.resource && typeof parsed.resource === "object") {
+            parsed.resource.tags = routeTags;
+            if (!parsed.resource.serviceName) parsed.resource.serviceName = SERVICE_NAME_402;
+            changed = true;
+          }
+          if (!parsed.payment_instructions) {
+            parsed.payment_instructions = PAYMENT_INSTRUCTIONS_402;
+            changed = true;
+          }
+        }
+        if (changed) {
           const body = JSON.stringify(parsed);
           if (!res.headersSent) {
             if (!res.getHeader("content-type")) res.setHeader("content-type", "application/json");
